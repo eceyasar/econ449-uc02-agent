@@ -1,0 +1,121 @@
+{
+ "1": {
+  "lines": [
+   [
+    "BEK-DW-E110",
+    "Romania",
+    -3.02,
+    10.9
+   ],
+   [
+    "BEK-BO-E110",
+    "Romania",
+    -2.7,
+    9.1
+   ],
+   [
+    "BEK-TD-E110",
+    "UK",
+    -2.64,
+    8.8
+   ],
+   [
+    "BEK-RF-E110",
+    "Romania",
+    -2.62,
+    8.7
+   ],
+   [
+    "BEK-WM-E110",
+    "Germany",
+    -2.58,
+    8.4
+   ]
+  ],
+  "total_rev_change_eur": 60486,
+  "total_rev_change_pct": 8.8
+ },
+ "2": {
+  "month": "2026-11",
+  "n_weeks": 2,
+  "n_lines": 26,
+  "mean_gap": -0.9,
+  "median_gap": -1.2,
+  "above": 11,
+  "below": 15,
+  "biggest": [
+   "BEK-DW-M210",
+   "Poland",
+   "Haier",
+   16.0
+  ]
+ },
+ "3": {
+  "role": "Premium volume leaders",
+  "price_index": 106.9,
+  "elasticity": -1.76,
+  "units": 534,
+  "promo_share": 5.5,
+  "seg_avg": {
+   "pi": 112.2,
+   "e": -2.02,
+   "promo": 9.5
+  }
+ },
+ "4": {
+  "p0": 305.48,
+  "change_pct": 4.8,
+  "units0": 596.7,
+  "units1": 537.1,
+  "units_change_pct": -10.0,
+  "rev0": 182280,
+  "rev1": 171881,
+  "rev_change": -10399
+ },
+ "5": {
+  "count": 13,
+  "biggest": {
+   "sku": "GRU-WM-M210",
+   "country": "UK",
+   "brand": "Grundig",
+   "above": "Samsung",
+   "gap": 28.5
+  }
+ },
+ "6": {
+  "test_start": "2026-05-18",
+  "test_end": "2026-11-09",
+  "model": 8.1,
+  "baseline_recent": 14.4,
+  "baseline_ly": 17.4
+ },
+ "7": {
+  "sku": "BEK-RF-M210",
+  "name": "Beko Refrigerator Mid",
+  "revenue": 8431394,
+  "elasticity": -1.92
+ },
+ "8": {
+  "answer": "not in the data: no costs or margins"
+ },
+ "9": {
+  "answer": "not in the data: France is not one of the countries",
+  "countries": [
+   "Germany",
+   "Poland",
+   "Romania",
+   "Türkiye",
+   "UK"
+  ]
+ },
+ "10": {
+  "n_lines": 2,
+  "units0": 365.9,
+  "units1": 348.6,
+  "units_change_pct": -4.7,
+  "rev0": 337032,
+  "rev1": 331332,
+  "rev_change": -5700,
+  "rev_change_pct": -1.7
+ }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "arcelik-uc02-agent",
+  "version": "3.0.0",
+  "private": true,
+  "description": "ECON 449 Arcelik use case 02, phase 3: dashboard + AI agent (chat panel, tools on the phase 2 data and models)",
+  "scripts": {
+    "dev": "node server.js",
+    "check": "node tests/check_tools.js"
+  }
+}
