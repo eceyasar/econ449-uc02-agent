@@ -29,17 +29,29 @@ function config() {
     openai: { model: "", base: "https://api.openai.com/v1", key: process.env.OPENAI_API_KEY },
   }[provider] || {};
   return { provider, key: process.env.LLM_API_KEY || DEF.key, model: process.env.LLM_MODEL || DEF.model,
-    base: (process.env.LLM_BASE_URL || DEF.base || "").replace(/\/$/, ""), reasoning: process.env.LLM_REASONING || (provider === "gemini" ? "low" : "") };
+    base: (process.env.LLM_BASE_URL || DEF.base || "").replace(/\/$/, ""), reasoning: process.env.LLM_REASONING || (provider === "gemini" ? "minimal" : "") };
 }
 
-async function post(url, headers, body) {
+// Every model call gets a timeout, and the whole answer a deadline, so the user gets a clear message
+// instead of a platform 504 when the model API is slow or rate-limited.
+const DEADLINE_MS = 52000;
+async function post(url, headers, body, deadline) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
-    const txt = await res.text();
-    if ((res.status === 429 || res.status === 503) && attempt < 3) {   // rate limit on the free tier: wait and retry
-      const wait = Math.min(15, +(res.headers.get("retry-after") || 0) || 4 * (attempt + 1));
-      await new Promise(r => setTimeout(r, wait * 1000)); continue;
+    const left = deadline - Date.now();
+    if (left < 3000) throw new Error("the model API did not answer in time; please ask again");
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(30000, left - 1000));
+    const t0 = Date.now(); let res, txt;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: ctl.signal });
+      txt = await res.text();
+    } catch (e) {
+      throw new Error(e.name === "AbortError" ? "the model API did not answer in time; please ask again" : "could not reach the model API: " + e.message);
+    } finally { clearTimeout(timer); }
+    console.log(`model call ${body.model} -> ${res.status} in ${Date.now() - t0} ms`);
+    if ((res.status === 429 || res.status === 503) && attempt < 1 && deadline - Date.now() > 15000) {
+      await new Promise(r => setTimeout(r, 3000 * (attempt + 1))); continue;   // free-tier rate limit: short wait, then retry
     }
+    if (res.status === 429) throw new Error("model API 429: rate limit (free tier) reached; wait a minute and ask again. " + txt.slice(0, 200));
     if (!res.ok) throw new Error(`model API ${res.status}: ${txt.slice(0, 300)}`);
     return JSON.parse(txt);
   }
@@ -58,7 +70,7 @@ async function runAnthropic(cfg, history, question, trace) {
   const usage = { input: 0, output: 0 };
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const data = await post(cfg.base + "/messages", { "x-api-key": cfg.key, "anthropic-version": "2023-06-01" },
-      { model: cfg.model, max_tokens: 1500, system: SYSTEM, tools, messages: msgs });
+      { model: cfg.model, max_tokens: 1500, system: SYSTEM, tools, messages: msgs }, cfg.deadline);
     usage.input += data.usage?.input_tokens || 0; usage.output += data.usage?.output_tokens || 0;
     const uses = data.content.filter(b => b.type === "tool_use");
     if (data.stop_reason !== "tool_use" || !uses.length) {
@@ -70,31 +82,43 @@ async function runAnthropic(cfg, history, question, trace) {
   return { answer: "I could not finish within the tool-call limit. Please ask a narrower question.", usage, rounds: MAX_ROUNDS };
 }
 
-// If the configured model name is not available for this key, pick an available "flash" model once.
-let PICKED = null;
-async function pickModel(cfg) {
-  if (PICKED) return PICKED;
+// Model fallback: if the configured model is busy (503), rate-limited (429) or unknown (404/400),
+// switch to another available Gemini model from the API's own model list.
+let LISTED = null;
+async function listModels(cfg) {
+  if (LISTED) return LISTED;
   try {
-    const res = await fetch(cfg.base + "/models", { headers: { authorization: "Bearer " + cfg.key } });
+    const res = await fetch(cfg.base + "/models", { headers: { authorization: "Bearer " + cfg.key }, signal: AbortSignal.timeout(8000) });
     const ids = ((await res.json()).data || []).map(m => String(m.id).replace(/^models\//, ""));
-    const ok = ids.filter(id => /gemini/.test(id) && !/(image|embed|tts|audio|live|vision|preview-tts)/.test(id));
-    PICKED = ok.find(id => /flash/.test(id) && !/lite/.test(id)) || ok[0] || null;
-  } catch (e) { PICKED = null; }
-  return PICKED;
+    const ok = ids.filter(id => /gemini/.test(id) && !/(image|embed|tts|audio|live|vision|robotics|computer)/.test(id));
+    const rank = id => (/lite/.test(id) ? 2 : /flash|hydrogen|helium/.test(id) ? 0 : 1);
+    LISTED = ok.sort((x, y) => rank(x) - rank(y));
+  } catch (e) { LISTED = []; }
+  return LISTED;
+}
+async function nextModel(cfg, tried) {
+  const pref = (process.env.LLM_FALLBACKS || "gemini-4-hydrogen").split(",").map(x => x.trim()).filter(Boolean);
+  const all = [...pref, ...(await listModels(cfg))];
+  return all.find(m => !tried.has(m)) || null;
 }
 
 async function runOpenAI(cfg, history, question, trace) {
   const msgs = [{ role: "system", content: SYSTEM }, ...history.map(m => ({ role: m.role, content: m.content })), { role: "user", content: question }];
   const tools = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } }));
-  const usage = { input: 0, output: 0 };
+  const usage = { input: 0, output: 0 }, tried = new Set([cfg.model]);
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const body = m => ({ model: m, messages: msgs, tools, tool_choice: "auto", ...(cfg.reasoning ? { reasoning_effort: cfg.reasoning } : {}) });
     let data;
-    try { data = await post(cfg.base + "/chat/completions", { authorization: "Bearer " + cfg.key }, body(cfg.model)); }
-    catch (e) {
-      if (cfg.provider !== "gemini" || !/ (404|400): .*(model|not found|not supported)/i.test(e.message)) throw e;
-      const alt = await pickModel(cfg); if (!alt || alt === cfg.model) throw e;
-      cfg.model = alt; data = await post(cfg.base + "/chat/completions", { authorization: "Bearer " + cfg.key }, body(cfg.model));
+    for (;;) {
+      try { data = await post(cfg.base + "/chat/completions", { authorization: "Bearer " + cfg.key }, body(cfg.model), cfg.deadline); break; }
+      catch (e) {
+        if (cfg.reasoning && / 400: .*reason/i.test(e.message)) { cfg.reasoning = ""; continue; }   // thinking level not accepted
+        const switchable = / (503|429|404): /.test(e.message) || /rate limit/.test(e.message) || / 400: .*model/i.test(e.message);
+        if (cfg.provider !== "gemini" || !switchable || tried.size >= 4) throw e;
+        const alt = await nextModel(cfg, tried); if (!alt) throw e;
+        console.log(`switching model ${cfg.model} -> ${alt} (${e.message.slice(0, 80)})`);
+        tried.add(alt); cfg.model = alt;
+      }
     }
     usage.input += data.usage?.prompt_tokens || 0; usage.output += data.usage?.completion_tokens || 0;
     const m = data.choices[0].message;
@@ -109,7 +133,7 @@ async function runOpenAI(cfg, history, question, trace) {
 }
 
 async function answer(question, history = []) {
-  const cfg = config();
+  const cfg = config(); cfg.deadline = Date.now() + DEADLINE_MS;
   if (!cfg.key) throw new Error("No API key on the server (set LLM_API_KEY).");
   if (!cfg.model) throw new Error("Set LLM_MODEL for this provider.");
   const hist = (Array.isArray(history) ? history : []).filter(m => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")

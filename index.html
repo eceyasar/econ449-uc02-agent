@@ -1434,7 +1434,7 @@ async function callAgent(question,history){
     const res=await fetch(AGENT_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question,history,code:ASK.code})});
     let j={}; try{ j=await res.json(); }catch(e){}
     if(res.status===401&&attempt===0){ const c=prompt('Access code for the agent:'); if(!c) throw new Error('Access code needed.'); ASK.code=c; try{ sessionStorage.setItem('uc02-code',c); }catch(e){} continue; }
-    if(!res.ok) throw new Error(j.error||('Agent error '+res.status));
+    if(!res.ok) throw new Error(j.error||(res.status===504?'The agent took too long to answer (timeout). Please ask again.':'Agent error '+res.status));
     return j;
   }
 }
