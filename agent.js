@@ -48,7 +48,7 @@ async function post(url, headers, body, deadline) {
       throw new Error(e.name === "AbortError" ? "the model API did not answer in time; please ask again" : "could not reach the model API: " + e.message);
     } finally { clearTimeout(timer); }
     console.log(`model call ${body.model} -> ${res.status} in ${Date.now() - t0} ms`);
-    if ((res.status === 429 || res.status === 503) && attempt < 1 && deadline - Date.now() > 15000) {
+    if (res.status === 429 && attempt < 1 && deadline - Date.now() > 15000) {
       await new Promise(r => setTimeout(r, 3000 * (attempt + 1))); continue;   // free-tier rate limit: short wait, then retry
     }
     if (res.status === 429) throw new Error("model API 429: rate limit (free tier) reached; wait a minute and ask again. " + txt.slice(0, 200));
@@ -90,14 +90,14 @@ async function listModels(cfg) {
   try {
     const res = await fetch(cfg.base + "/models", { headers: { authorization: "Bearer " + cfg.key }, signal: AbortSignal.timeout(8000) });
     const ids = ((await res.json()).data || []).map(m => String(m.id).replace(/^models\//, ""));
-    const ok = ids.filter(id => /gemini/.test(id) && !/(image|embed|tts|audio|live|vision|robotics|computer)/.test(id));
-    const rank = id => (/lite/.test(id) ? 2 : /flash|hydrogen|helium/.test(id) ? 0 : 1);
+    const ok = ids.filter(id => /gemini|gemma/.test(id) && !/(image|embed|tts|audio|live|vision|robotics|computer|native)/.test(id));
+    const rank = id => (/pro|ultra|thinking/.test(id) ? 3 : /lite/.test(id) ? 1 : /flash|hydrogen|helium/.test(id) ? 0 : 2);
     LISTED = ok.sort((x, y) => rank(x) - rank(y));
   } catch (e) { LISTED = []; }
   return LISTED;
 }
 async function nextModel(cfg, tried) {
-  const pref = (process.env.LLM_FALLBACKS || "gemini-4-hydrogen").split(",").map(x => x.trim()).filter(Boolean);
+  const pref = (process.env.LLM_FALLBACKS || "gemini-4-hydrogen,gemini-4-helium,gemini-flash-lite-latest,gemini-flash-latest").split(",").map(x => x.trim()).filter(Boolean);
   const all = [...pref, ...(await listModels(cfg))];
   return all.find(m => !tried.has(m)) || null;
 }
@@ -114,7 +114,7 @@ async function runOpenAI(cfg, history, question, trace) {
       catch (e) {
         if (cfg.reasoning && / 400: .*(reason|thinking)/i.test(e.message)) { cfg.reasoning = ""; continue; }   // thinking level not accepted
         const switchable = / (503|429|404): /.test(e.message) || /rate limit/.test(e.message) || / 400: .*model/i.test(e.message);
-        if (cfg.provider !== "gemini" || !switchable || tried.size >= 4) throw e;
+        if (cfg.provider !== "gemini" || !switchable || tried.size >= 10) throw e;
         const alt = await nextModel(cfg, tried); if (!alt) throw e;
         console.log(`switching model ${cfg.model} -> ${alt} (${e.message.slice(0, 80)})`);
         tried.add(alt); cfg.model = alt;
