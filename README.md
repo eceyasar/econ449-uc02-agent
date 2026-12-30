@@ -11,7 +11,7 @@ Ece Yaşar, ECON 449.
 4. Each answer ends with a Sources line. The panel also lists every tool call with its inputs, the data columns, the weeks and the model used.
 5. Questions outside the data are refused. The tools reject unknown countries, brands and categories, and `dataset_info` says what the data does not cover.
 
-**API key and spending:** the API key is only stored as an environment variable on Vercel (`LLM_API_KEY`). It is never in the browser code or in this repository. The Anthropic account has 5 USD of prepaid credit, auto-reload is off and the monthly limit is set, so spending cannot go past that.
+**API key and spending:** the API key is only stored as an environment variable on Vercel (`LLM_API_KEY`). It is never in the browser code or in this repository. The Anthropic account has 5 USD of prepaid credit and auto-reload is off, so it can never spend more than 5 USD.
 
 **Other model providers:** `agent.js` also works with Google Gemini or OpenAI through their OpenAI-compatible API. Choose one with `LLM_PROVIDER=gemini` or `LLM_PROVIDER=openai`. Gemini was tried first, but its free tier returned "503 high demand" for every model on 30 Dec 2026, so the live site uses Claude.
 
