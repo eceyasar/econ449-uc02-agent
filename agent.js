@@ -29,7 +29,7 @@ function config() {
     openai: { model: "", base: "https://api.openai.com/v1", key: process.env.OPENAI_API_KEY },
   }[provider] || {};
   return { provider, key: process.env.LLM_API_KEY || DEF.key, model: process.env.LLM_MODEL || DEF.model,
-    base: (process.env.LLM_BASE_URL || DEF.base || "").replace(/\/$/, ""), reasoning: process.env.LLM_REASONING || (provider === "gemini" ? "minimal" : "") };
+    base: (process.env.LLM_BASE_URL || DEF.base || "").replace(/\/$/, ""), reasoning: process.env.LLM_REASONING || (provider === "gemini" ? "low" : "") };
 }
 
 // Every model call gets a timeout, and the whole answer a deadline, so the user gets a clear message
@@ -112,7 +112,7 @@ async function runOpenAI(cfg, history, question, trace) {
     for (;;) {
       try { data = await post(cfg.base + "/chat/completions", { authorization: "Bearer " + cfg.key }, body(cfg.model), cfg.deadline); break; }
       catch (e) {
-        if (cfg.reasoning && / 400: .*reason/i.test(e.message)) { cfg.reasoning = ""; continue; }   // thinking level not accepted
+        if (cfg.reasoning && / 400: .*(reason|thinking)/i.test(e.message)) { cfg.reasoning = ""; continue; }   // thinking level not accepted
         const switchable = / (503|429|404): /.test(e.message) || /rate limit/.test(e.message) || / 400: .*model/i.test(e.message);
         if (cfg.provider !== "gemini" || !switchable || tried.size >= 4) throw e;
         const alt = await nextModel(cfg, tried); if (!alt) throw e;
