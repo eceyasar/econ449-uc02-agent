@@ -1,6 +1,6 @@
 // Deterministic check: the agent's tools return the same numbers as the expected answers
 // (tests/expected_values.json, computed separately with pandas from the CSV). Run: node tests/check_tools.js
-const T = require("../lib/tools.js"), E = require("./expected_values.json");
+const T = require("./tools.js"), E = require("./expected_values.json");
 const g = (n, a) => T.runTool(n, a).result; let fail = 0;
 const eq = (name, a, b, tol = 0.051) => { const ok = typeof b === "string" ? a === b : Math.abs(a - b) <= tol; if (!ok) fail++; console.log(`${ok ? "ok  " : "FAIL"} ${name}: tool ${a} vs expected ${b}`); };
 const top = g("rank_skus", { metric: "price_sensitivity", brand_group: "Arçelik Group", n: 5 }).rows;

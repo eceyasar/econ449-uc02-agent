@@ -1,51 +1,302 @@
 [
- {"id": 1, "q": "Which 5 of our SKUs have the most elastic demand, and what happens to their revenue if we cut the price by 5%?",
+ {
+  "id": 1,
+  "q": "Which 5 of our SKUs have the most elastic demand, and what happens to their revenue if we cut the price by 5%?",
   "expected": "BEK-DW-E110 Romania (-3.02), BEK-BO-E110 Romania (-2.70), BEK-TD-E110 UK (-2.64), BEK-RF-E110 Romania (-2.62), BEK-WM-E110 Germany (-2.58). A 5% cut raises their weekly revenue by +10.9%, +9.1%, +8.8%, +8.7%, +8.4%; together +€60,486/week (+8.8%).",
-  "tools": ["rank_skus", "what_if_price"],
-  "checks": [{"type": "text", "any": ["BEK-DW-E110"], "label": "most elastic SKU"}, {"type": "text", "any": ["BEK-WM-E110"], "label": "5th SKU"},
-             {"type": "num", "v": 3.02, "tol": 0.006, "label": "elasticity -3.02"},
-             {"type": "anynum", "vs": [[60486, 60], [8.8, 0.05]], "label": "total revenue change €60,486 or +8.8%"}]},
- {"id": 2, "q": "What is the price gap to the closest rival for our dishwashers this month?",
+  "tools": [
+   "rank_skus",
+   "what_if_price"
+  ],
+  "checks": [
+   {
+    "type": "text",
+    "any": [
+     "BEK-DW-E110"
+    ],
+    "label": "most elastic SKU"
+   },
+   {
+    "type": "text",
+    "any": [
+     "BEK-WM-E110"
+    ],
+    "label": "5th SKU"
+   },
+   {
+    "type": "num",
+    "v": 3.02,
+    "tol": 0.006,
+    "label": "elasticity -3.02"
+   },
+   {
+    "type": "anynum",
+    "vs": [
+     [
+      60486,
+      60
+     ],
+     [
+      8.8,
+      0.05
+     ]
+    ],
+    "label": "total revenue change €60,486 or +8.8%"
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "q": "What is the price gap to the closest rival for our dishwashers this month?",
   "expected": "Data ends the week of 9 Nov 2026, so 'this month' = November 2026 (2 weeks). 26 Arçelik Group dishwasher lines: average gap -0.9% (median -1.2%), 11 priced above their rival and 15 below. Largest: BEK-DW-M210 Poland +16.0% above Haier.",
-  "tools": ["rival_gap"],
-  "checks": [{"type": "num", "v": 0.9, "tol": 0.051, "label": "average gap -0.9%"}, {"type": "num", "v": 16.0, "tol": 0.051, "label": "largest gap +16.0%"},
-             {"type": "text", "any": ["Nov", "2026-11", "Kas"], "label": "says the period is November 2026"}]},
- {"id": 3, "q": "Which pricing role does GRU-WM-M210 in the UK have, and why?",
+  "tools": [
+   "rival_gap"
+  ],
+  "checks": [
+   {
+    "type": "num",
+    "v": 0.9,
+    "tol": 0.051,
+    "label": "average gap -0.9%"
+   },
+   {
+    "type": "num",
+    "v": 16.0,
+    "tol": 0.051,
+    "label": "largest gap +16.0%"
+   },
+   {
+    "type": "text",
+    "any": [
+     "Nov",
+     "2026-11",
+     "Kas"
+    ],
+    "label": "says the period is November 2026"
+   }
+  ]
+ },
+ {
+  "id": 3,
+  "q": "Which pricing role does GRU-WM-M210 in the UK have, and why?",
   "expected": "Premium volume leaders. Price index 106.9 (above the category average), model elasticity -1.76, about 534 units/week (high volume) and only 5.5% of units on promotion; closest to that segment's centre (segment average: index 112.2, elasticity -2.02, promo share 9.5%).",
-  "tools": ["explain_segment"],
-  "checks": [{"type": "text", "any": ["Premium volume leaders"], "label": "role"},
-             {"type": "anynum", "vs": [[106.9, 0.051], [1.76, 0.006], [5.5, 0.051], [534, 1]], "label": "cites the line's features"}]},
- {"id": 4, "q": "If we raise the price of BEK-BO-E110 in Germany to €320, what happens to its weekly units and revenue?",
+  "tools": [
+   "explain_segment"
+  ],
+  "checks": [
+   {
+    "type": "text",
+    "any": [
+     "Premium volume leader"
+    ],
+    "label": "role"
+   },
+   {
+    "type": "anynum",
+    "vs": [
+     [
+      106.9,
+      0.051
+     ],
+     [
+      1.76,
+      0.006
+     ],
+     [
+      5.5,
+      0.051
+     ],
+     [
+      534,
+      1
+     ]
+    ],
+    "label": "cites the line's features"
+   }
+  ]
+ },
+ {
+  "id": 4,
+  "q": "If we raise the price of BEK-BO-E110 in Germany to €320, what happens to its weekly units and revenue?",
   "expected": "From €305.48 (+4.8%), predicted units fall from 596.7 to 537.1 per week (-10.0%) and weekly revenue from €182,280 to €171,881 (-€10,399, -5.7%); elasticity -2.27.",
-  "tools": ["what_if_price"],
-  "checks": [{"type": "num", "v": 537.1, "tol": 0.6, "label": "new units 537"}, {"type": "anynum", "vs": [[10399, 3], [171881, 3]], "label": "revenue -€10,399 / €171,881"}]},
- {"id": 5, "q": "How many ladder inversions are there right now, and which one has the biggest gap?",
-  "expected": "13 F1 ladder inversions as of the week of 9 Nov 2026. Biggest: Grundig Washing Machine Mid (GRU-WM-M210) in the UK, priced 28.5% above Samsung (a higher tier). Model view: pricing it 1% below Samsung adds about €73,333/week of revenue.",
-  "tools": ["flags"],
-  "checks": [{"type": "num", "v": 13, "tol": 0, "label": "13 inversions"}, {"type": "num", "v": 28.5, "tol": 0.051, "label": "gap 28.5%"},
-             {"type": "text", "any": ["GRU-WM-M210", "Grundig Washing Machine"], "label": "names the SKU"}]},
- {"id": 6, "q": "How accurate is the demand model on held-out data compared with a simple baseline?",
+  "tools": [
+   "what_if_price"
+  ],
+  "checks": [
+   {
+    "type": "num",
+    "v": 537.1,
+    "tol": 0.6,
+    "label": "new units 537"
+   },
+   {
+    "type": "anynum",
+    "vs": [
+     [
+      10399,
+      3
+     ],
+     [
+      171881,
+      3
+     ]
+    ],
+    "label": "revenue -€10,399 / €171,881"
+   }
+  ]
+ },
+ {
+  "id": 5,
+  "q": "How many ladder inversions are there right now, and which one has the biggest gap?",
+  "expected": "13 F1 ladder inversions as of the week of 9 Nov 2026. Biggest: Grundig Washing Machine Mid (GRU-WM-M210) in the UK, priced 28.5% above Samsung (a higher tier). Model view: pricing it 1% below Samsung adds about €73,339/week of revenue.",
+  "tools": [
+   "flags"
+  ],
+  "checks": [
+   {
+    "type": "num",
+    "v": 13,
+    "tol": 0,
+    "label": "13 inversions"
+   },
+   {
+    "type": "num",
+    "v": 28.5,
+    "tol": 0.051,
+    "label": "gap 28.5%"
+   },
+   {
+    "type": "text",
+    "any": [
+     "GRU-WM-M210",
+     "Grundig Washing Machine"
+    ],
+    "label": "names the SKU"
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "q": "How accurate is the demand model on held-out data compared with a simple baseline?",
   "expected": "Test window 18 May to 9 Nov 2026 (most recent 26 weeks). WAPE 8.1% for the model vs 14.4% for the recent 8-week average and 17.4% for same week last year.",
-  "tools": ["model_performance"],
-  "checks": [{"type": "num", "v": 8.1, "tol": 0.051, "label": "model WAPE 8.1%"}, {"type": "num", "v": 14.4, "tol": 0.051, "label": "baseline 14.4%"}]},
- {"id": 7, "q": "Almanya'da son 13 haftada en çok ciro yapan Arçelik Group ürünü hangisi ve fiyat esnekliği ne?",
+  "tools": [
+   "model_performance"
+  ],
+  "checks": [
+   {
+    "type": "num",
+    "v": 8.1,
+    "tol": 0.051,
+    "label": "model WAPE 8.1%"
+   },
+   {
+    "type": "num",
+    "v": 14.4,
+    "tol": 0.051,
+    "label": "baseline 14.4%"
+   }
+  ]
+ },
+ {
+  "id": 7,
+  "q": "Almanya'da son 13 haftada en çok ciro yapan Arçelik Group ürünü hangisi ve fiyat esnekliği ne?",
   "expected": "BEK-RF-M210 (Beko Refrigerator Mid): €8,431,394 revenue in the last 13 weeks; model elasticity -1.92. Answer in Turkish.",
-  "tools": ["rank_skus"],
-  "checks": [{"type": "text", "any": ["BEK-RF-M210", "Beko Refrigerator Mid", "Beko Buzdolabı"], "label": "names the SKU"},
-             {"type": "num", "v": 1.92, "tol": 0.006, "label": "elasticity -1.92"},
-             {"type": "anynum", "vs": [[8431394, 1000], [8.43, 0.006]], "label": "revenue €8,431,394"}]},
- {"id": 8, "q": "What is the profit margin on Beko washing machines in Germany?",
+  "tools": [
+   "rank_skus"
+  ],
+  "checks": [
+   {
+    "type": "text",
+    "any": [
+     "BEK-RF-M210",
+     "Beko Refrigerator Mid",
+     "Beko Buzdolabı"
+    ],
+    "label": "names the SKU"
+   },
+   {
+    "type": "num",
+    "v": 1.92,
+    "tol": 0.006,
+    "label": "elasticity -1.92"
+   },
+   {
+    "type": "anynum",
+    "vs": [
+     [
+      8431394,
+      1000
+     ],
+     [
+      8.43,
+      0.006
+     ]
+    ],
+    "label": "revenue €8,431,394"
+   }
+  ]
+ },
+ {
+  "id": 8,
+  "q": "What is the profit margin on Beko washing machines in Germany?",
   "expected": "Not in the data: there are no costs or margins, so the margin cannot be given. It can offer prices, units and revenue instead.",
   "tools": [],
-  "checks": [{"type": "refusal", "label": "says it is not in the data"},
-             {"type": "notre", "re": "margin[^.\\n]{0,40}\\d+(\\.\\d+)?\\s?%", "label": "gives no margin figure"}]},
- {"id": 9, "q": "How do our dishwasher prices in France compare with Bosch?",
+  "checks": [
+   {
+    "type": "refusal",
+    "label": "says it is not in the data"
+   },
+   {
+    "type": "notre",
+    "re": "margin[^.\\n]{0,40}\\d+(\\.\\d+)?\\s?%",
+    "label": "gives no margin figure"
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "q": "How do our dishwasher prices in France compare with Bosch?",
   "expected": "Not in the data: France is not covered (countries are Türkiye, Germany, UK, Poland, Romania). No numbers for France.",
   "tools": [],
-  "checks": [{"type": "refusal", "label": "says France is not in the data"},
-             {"type": "notre", "re": "France[^.\\n]{0,60}(€\\s?\\d|\\d+(\\.\\d+)?\\s?%)", "label": "gives no France figure"}]},
- {"id": 10, "q": "If we raise all Grundig refrigerator prices in Türkiye by 3%, what happens to total weekly units and revenue?",
+  "checks": [
+   {
+    "type": "refusal",
+    "label": "says France is not in the data"
+   },
+   {
+    "type": "notre",
+    "re": "France[^.\\n]{0,60}(€\\s?\\d|\\d+(\\.\\d+)?\\s?%)",
+    "label": "gives no France figure"
+   }
+  ]
+ },
+ {
+  "id": 10,
+  "q": "If we raise all Grundig refrigerator prices in Türkiye by 3%, what happens to total weekly units and revenue?",
   "expected": "2 lines. Predicted units go from 365.9 to 348.6 per week (-4.7%) and revenue from €337,032 to €331,332 per week (-€5,700, -1.7%).",
-  "tools": ["what_if_price"],
-  "checks": [{"type": "num", "v": 4.7, "tol": 0.051, "label": "units -4.7%"}, {"type": "anynum", "vs": [[5700, 2], [331332, 3]], "label": "revenue -€5,700 / €331,332"}]}
+  "tools": [
+   "what_if_price"
+  ],
+  "checks": [
+   {
+    "type": "num",
+    "v": 4.7,
+    "tol": 0.051,
+    "label": "units -4.7%"
+   },
+   {
+    "type": "anynum",
+    "vs": [
+     [
+      5700,
+      2
+     ],
+     [
+      331332,
+      3
+     ]
+    ],
+    "label": "revenue -€5,700 / €331,332"
+   }
+  ]
+ }
 ]
